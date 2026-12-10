@@ -1,9 +1,12 @@
+import json
+
+import pandas as pd
 import streamlit as st
 
-from scripts.settings import LABELS
+from scripts.settings import LABELS, RESULTS
 from utils.data_loader import data
 from utils.instruments import ITEMS
-from utils.visualization import distribution_chart
+from utils.visualization import distribution, distribution_table_chart
 
 with st.container(border=True, key="home_intro"):
     st.title("MindCheck")
@@ -16,16 +19,29 @@ st.caption("For education and awareness. A questionnaire score cannot diagnose a
 try:
     frame = data()
 except (OSError, ValueError):
-    st.warning("The dataset dashboard is unavailable. Run the data pipeline from the project folder to prepare it.")
+    try:
+        summary = json.loads((RESULTS / "home_summary.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        summary = None
 else:
+    summary = {
+        "records": len(frame),
+        "universities": frame.University.nunique(),
+        "departments": frame.Department.nunique(),
+        "distributions": {outcome: distribution(frame[f"{outcome} Label"]).to_dict("records")
+                          for outcome in LABELS},
+    }
+
+if summary is not None:
     st.header("The research dataset")
     st.caption("University survey records from Bangladesh")
     columns = st.columns(4)
     for column, label, value in zip(columns, ("Cleaned records", "Universities", "Departments", "Available assessments"),
-                                    (len(frame), frame.University.nunique(), frame.Department.nunique(), len(ITEMS))):
+                                    (summary["records"], summary["universities"], summary["departments"], len(ITEMS))):
         with column.container(border=True):
             st.metric(label, f"{value:,}")
     for column, outcome in zip(st.columns(3), LABELS):
-        column.plotly_chart(distribution_chart(frame[f"{outcome} Label"], outcome), use_container_width=True)
+        table = pd.DataFrame(summary["distributions"][outcome], columns=["Group", "Records", "Percent"])
+        column.plotly_chart(distribution_table_chart(table, outcome), use_container_width=True)
 
 st.page_link("views/support.py", label="Find mental health support")
