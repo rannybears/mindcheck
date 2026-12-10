@@ -1,0 +1,26 @@
+.st-key-top_navigation[data-testid="stVerticalBlock"],
+.st-key-top_navigation > [data-testid="stVerticalBlock"] {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.4rem;
+    padding: 0.4rem;
+    border: 1px solid #cbd9d2;
+    border-radius: 0.85rem;
+    background: #eaf0ea;
+}
+
+.st-key-top_navigation [data-testid="stElementContainer"] {
+    width: auto;
+    flex: 0 0 auto;
+}
+
+.st-key-top_navigation a {
+    white-space: nowrap;
+}
+
+.st-key-home_intro {
+    background: linear-gradient(115deg, #e2eee5, #edf1f7);
+    border-radius: 0.85rem;
+}
