@@ -1,14 +1,39 @@
-import streamlit as st
-import plotly.express as px
+import json
 
-from scripts.settings import LABELS
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+from scripts.settings import LABELS, RESULTS
 from utils.data_loader import data
-from utils.visualization import COLORS, MINIMUM, correlation_figure, distribution, distribution_chart, group_scores
+from utils.visualization import (
+    COLORS, MINIMUM, correlation_figure, distribution, distribution_chart,
+    distribution_table_chart, group_scores,
+)
 
 FILTERS = {"Age": "Age group", "Gender": "Gender", "University": "University",
            "Department": "Department", "Academic_Year": "Academic year",
            "Current_CGPA": "CGPA range", "waiver_or_scholarship": "Scholarship or waiver"}
 SCORES = [f"{outcome} Value" for outcome in LABELS]
+
+def render_public_summary():
+    try:
+        summary = json.loads((RESULTS / "home_summary.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        st.warning("The published survey summary is unavailable.")
+        return
+
+    st.metric("Survey records", f"{summary['records']:,}")
+    st.subheader("Recorded outcomes")
+    st.caption("This summary covers the full survey. Student-group filters are available in the local research dashboard.")
+    outcome = st.selectbox("Survey outcome", list(LABELS))
+    table = pd.DataFrame(summary["distributions"][outcome], columns=["Group", "Records", "Percent"])
+    st.plotly_chart(distribution_table_chart(table, outcome), use_container_width=True)
+    st.dataframe(
+        table.rename(columns={"Group": "Recorded label"}).round({"Percent": 1}),
+        hide_index=True,
+        use_container_width=True,
+    )
 
 def render():
     st.title("Mental health analytics")
@@ -16,7 +41,7 @@ def render():
     try:
         frame = data()
     except (OSError, ValueError):
-        st.warning("Run the data pipeline to prepare the analytics dashboard.")
+        render_public_summary()
         return
     filtered = frame
     with st.expander("Filter survey records", expanded=True):
