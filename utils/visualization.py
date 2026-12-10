@@ -19,7 +19,9 @@ def distribution(values):
     return table
 
 def distribution_chart(values, title):
-    table = distribution(values)
+    return distribution_table_chart(distribution(values), title)
+
+def distribution_table_chart(table, title):
     return px.bar(table, x="Percent", y="Group", orientation="h", title=title,
                   hover_data={"Records": True, "Percent": ":.1f"},
                   labels={"Percent": "Percent of known records"}, color_discrete_sequence=COLORS)
